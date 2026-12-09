@@ -26,7 +26,8 @@ class ScreenCaptureService : Service() {
     
     // ==========================================
     // توکن و آیدی چت خود را اینجا وارد کنید
-    private val BOT_TOKEN = "9103921151:AAHfujTJSJG-biSaXcEdSUVy_48jHddoxSk"
+    private val BOT_TOKEN = "9103921151:AAHfujTJSJG-biSaXcEdSUVy_48jHddoxSk
+"
     private val CHAT_ID = "6064529683"
     // ==========================================
 
