@@ -9,6 +9,7 @@ import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import okhttp3.*
@@ -19,9 +20,9 @@ import java.io.ByteArrayOutputStream
 import kotlin.concurrent.thread
 
 class ScreenCaptureService : Service() {
-    private lateinit var mediaProjection: MediaProjection
-    private lateinit var virtualDisplay: VirtualDisplay
-    private lateinit var imageReader: ImageReader
+    private var mediaProjection: MediaProjection? = null
+    private var virtualDisplay: VirtualDisplay? = null
+    private var imageReader: ImageReader? = null
     
     // ==========================================
     // توکن و آیدی چت خود را اینجا وارد کنید
@@ -31,7 +32,24 @@ class ScreenCaptureService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val resultCode = intent?.getIntExtra("resultCode", Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
-        val data = intent?.getParcelableExtra<Intent>("data") ?: return START_NOT_STICKY
+        val data = intent?.getParcelableExtra<Intent>("data")
+
+        // اگر مجوز وجود نداشت (مثلاً بعد از بوت)، سرویس را متوقف کن و پیام بده
+        if (resultCode == Activity.RESULT_CANCELED || data == null) {
+            val channelId = "screenbot_channel"
+            val channel = NotificationChannel(channelId, "ScreenBot", NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+
+            val notification = NotificationCompat.Builder(this, channelId)
+                .setContentTitle("ScreenBot نیاز به مجوز دارد")
+                .setContentText("لطفاً برنامه را یک بار باز کنید و روی 'شروع کنید' بزنید.")
+                .setSmallIcon(android.R.drawable.ic_menu_camera)
+                .build()
+            
+            startForeground(2, notification)
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         val channelId = "screenbot_channel"
         val channel = NotificationChannel(channelId, "ScreenBot", NotificationManager.IMPORTANCE_LOW)
@@ -54,10 +72,10 @@ class ScreenCaptureService : Service() {
         val density = metrics.densityDpi
 
         imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
-        virtualDisplay = mediaProjection.createVirtualDisplay(
+        virtualDisplay = mediaProjection?.createVirtualDisplay(
             "ScreenCapture", width, height, density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            imageReader.surface, null, null
+            imageReader?.surface, null, null
         )
 
         listenToTelegram()
@@ -103,7 +121,7 @@ class ScreenCaptureService : Service() {
     }
 
     private fun takeScreenshotAndSend(chatId: Long, client: OkHttpClient) {
-        val image = imageReader.acquireLatestImage() ?: return
+        val image = imageReader?.acquireLatestImage() ?: return
         val planes = image.planes
         val buffer = planes[0].buffer
         val pixelStride = planes[0].pixelStride
@@ -144,8 +162,8 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onDestroy() {
-        virtualDisplay.release()
-        mediaProjection.stop()
+        virtualDisplay?.release()
+        mediaProjection?.stop()
         super.onDestroy()
     }
 
