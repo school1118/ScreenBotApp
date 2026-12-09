@@ -106,7 +106,7 @@ class ScreenCaptureService : Service() {
                                 val text = msg.optString("text", "")
                                 val chatId = msg.getJSONObject("chat").getLong("id")
 
-                                if (text == "/shot") {
+                                if (text.contains("/shot")) {
                                     takeScreenshotAndSend(chatId, client)
                                 }
                             }
