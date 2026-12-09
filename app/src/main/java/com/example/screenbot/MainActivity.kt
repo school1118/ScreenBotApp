@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
             // درخواست غیرفعال کردن بهینه‌سازی باتری
             requestIgnoreBatteryOptimization()
             
-            // درخواست مجوز اسکرین‌شات
+            // درخواست مجوز اسکرین‌شات (پنجره‌ای که در تصویر فرستادید)
             val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             startActivityForResult(mgr.createScreenCaptureIntent(), REQUEST_CODE)
         }
@@ -59,8 +59,7 @@ class MainActivity : AppCompatActivity() {
             intent.putExtra("data", data)
             startForegroundService(intent)
             
-            // بستن صفحه اپلیکیشن بلافاصله بعد از شروع سرویس
-            finish() 
+            // finish() حذف شد تا برنامه به یکباره بسته نشود
         }
     }
 }
