@@ -11,10 +11,12 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
     private val REQUEST_CODE = 1001
+    private val BATTERY_REQUEST_CODE = 1002
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,23 +24,27 @@ class MainActivity : AppCompatActivity() {
         val layout = LinearLayout(this)
         layout.orientation = LinearLayout.VERTICAL
         layout.gravity = android.view.Gravity.CENTER
+        layout.setPadding(50, 50, 50, 50)
+        
+        val statusText = TextView(this)
+        statusText.text = "برای شروع، دکمه زیر را لمس کنید.\nبرنامه به صورت خودکار مجوزهای لازم را درخواست می‌کند."
+        statusText.textSize = 18f
+        statusText.setPadding(0, 0, 0, 50)
         
         val btn = Button(this)
-        btn.text = "شروع کنید"
+        btn.text = "شروع و دریافت مجوزها"
         
         btn.setOnClickListener {
-            // درخواست غیرفعال کردن بهینه‌سازی باتری
+            // مرحله ۱: درخواست مجوز باتری
             requestIgnoreBatteryOptimization()
-            
-            // درخواست مجوز اسکرین‌شات (پنجره‌ای که در تصویر فرستادید)
-            val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            startActivityForResult(mgr.createScreenCaptureIntent(), REQUEST_CODE)
         }
         
+        layout.addView(statusText)
         layout.addView(btn)
         setContentView(layout)
     }
 
+    // مرحله ۱: مجوز باتری
     private fun requestIgnoreBatteryOptimization() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
@@ -46,20 +52,37 @@ class MainActivity : AppCompatActivity() {
                 val intent = Intent()
                 intent.action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
                 intent.data = Uri.parse("package:$packageName")
-                startActivity(intent)
+                startActivityForResult(intent, BATTERY_REQUEST_CODE)
+            } else {
+                requestScreenCapture() // اگر قبلاً داده شده، برو مرحله بعد
             }
+        } else {
+            requestScreenCapture()
         }
+    }
+
+    // مرحله ۲: مجوز اسکرین‌شات (باید کاربر تایید کند)
+    private fun requestScreenCapture() {
+        val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        startActivityForResult(mgr.createScreenCaptureIntent(), REQUEST_CODE)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_CODE && resultCode == Activity.RESULT_OK && data != null) {
+        
+        if (requestCode == BATTERY_REQUEST_CODE) {
+            // بعد از مجوز باتری، برو سراغ مجوز اسکرین‌شات
+            requestScreenCapture()
+        } 
+        else if (requestCode == REQUEST_CODE && resultCode == Activity.RESULT_OK && data != null) {
+            // مجوز اسکرین‌شات داده شد، سرویس را اجرا کن
             val intent = Intent(this, ScreenCaptureService::class.java)
             intent.putExtra("resultCode", resultCode)
             intent.putExtra("data", data)
             startForegroundService(intent)
             
-            // finish() حذف شد تا برنامه به یکباره بسته نشود
+            // بستن برنامه (سرویس در پس‌زمینه ادامه می‌دهد)
+            finish()
         }
     }
 }
